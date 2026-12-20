@@ -270,8 +270,12 @@ def _handle_submit_decision(repo: Any, room_code: str, token: Optional[str], bod
 
 
 def handle_request(event: dict, repo: Any = None) -> dict:
-    method = event.get("requestContext", {}).get("http", {}).get("method", "GET").upper()
-    path = event.get("rawPath", "/") or "/"
+    method = (
+    event.get("requestContext", {}).get("http", {}).get("method")
+    or event.get("httpMethod", "GET")
+).upper()
+
+path = event.get("rawPath") or event.get("path", "/") or "/"
     token = _get_header(event, "x-player-token")
 
     if method == "OPTIONS":
