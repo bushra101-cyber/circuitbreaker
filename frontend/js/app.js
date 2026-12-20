@@ -1,5 +1,5 @@
 // Set this after deploying the API, e.g. https://abc.execute-api.region.amazonaws.com
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = "https://circuitbreaker-m1wa.onrender.com";
 
 const SESSION_KEY = "cb_session";
 const POLL_INTERVAL_MS = 3000;
