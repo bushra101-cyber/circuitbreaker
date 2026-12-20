@@ -269,13 +269,14 @@ def _handle_submit_decision(repo: Any, room_code: str, token: Optional[str], bod
     )
 
 
+
 def handle_request(event: dict, repo: Any = None) -> dict:
     method = (
-    event.get("requestContext", {}).get("http", {}).get("method")
-    or event.get("httpMethod", "GET")
-).upper()
+        event.get("requestContext", {}).get("http", {}).get("method")
+        or event.get("httpMethod", "GET")
+    ).upper()
 
-path = event.get("rawPath") or event.get("path", "/") or "/"
+    path = event.get("rawPath") or event.get("path", "/") or "/"
     token = _get_header(event, "x-player-token")
 
     if method == "OPTIONS":
@@ -286,18 +287,25 @@ path = event.get("rawPath") or event.get("path", "/") or "/"
 
     try:
         if method == "GET" and path.rstrip("/").endswith("/health"):
-            return response(200, {"ok": True, "service": "circuit-breaker-api"})
+            return response(200, {
+                "ok": True,
+                "service": "circuit-breaker-api"
+            })
+
         if method == "GET" and path.rstrip("/").endswith("/buildings"):
             return response(200, {"buildings": building_catalog()})
+
         if method == "POST" and path.rstrip("/").endswith("/rooms"):
             body = _parse_json_body(event)
             return _handle_create_room(require_repo(), body)
 
         match_action = _ROOM_ACTION_PATTERN.search(path)
+
         if match_action and method == "POST":
             room_code = normalize_room_code(match_action.group(1))
             action = match_action.group(2)
             body = _parse_json_body(event)
+
             if action == "join":
                 return _handle_join_room(require_repo(), room_code, body)
             if action == "ready":
@@ -308,6 +316,7 @@ path = event.get("rawPath") or event.get("path", "/") or "/"
                 return _handle_submit_decision(require_repo(), room_code, token, body)
 
         match_room = _ROOM_PATTERN.search(path)
+
         if match_room and method == "GET":
             room_code = normalize_room_code(match_room.group(1))
             return _handle_get_room(require_repo(), room_code, token)
@@ -324,7 +333,6 @@ path = event.get("rawPath") or event.get("path", "/") or "/"
         return response(409, {"error": str(exc)})
     except Exception:
         return response(500, {"error": "Internal server error."})
-
 
 def lambda_handler(event: dict, context: Any) -> dict:
     return handle_request(event, repo=None)
