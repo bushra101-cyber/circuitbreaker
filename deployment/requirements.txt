@@ -1,0 +1,4 @@
+# Runtime dependencies for the AWS Lambda function.
+# boto3/botocore are preinstalled in the AWS Lambda python3.12 runtime,
+# so no extra packages need to be bundled right now.
+# Test dependencies live in requirements-dev.txt.

@@ -1,0 +1,5 @@
+{
+  "PK": {"S": "AWS_TEST#001"},
+  "SK": {"S": "STATE"},
+  "status": {"S": "connected"}
+}

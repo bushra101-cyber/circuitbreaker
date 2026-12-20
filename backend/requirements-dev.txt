@@ -1,0 +1,2 @@
+# Development and test-only dependencies (do not bundle into Lambda runtime).
+pytest==8.3.5

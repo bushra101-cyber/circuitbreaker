@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Circuit Breaker — Neighbourhood Grid</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">⚡</span>
+        <div>
+          <strong>CIRCUIT BREAKER</strong>
+          <small>NEIGHBOURHOOD GRID SIMULATOR</small>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="status-pill" class="status-pill"><i></i> <span id="status-text">SYSTEM STANDBY</span></span>
+        <button id="leave-room" class="ghost-btn" hidden>Leave room</button>
+      </div>
+    </header>
+
+    <div id="message" class="message-banner" role="status" aria-live="polite" hidden></div>
+
+    <!-- LANDING VIEW -->
+    <section id="view-landing">
+      <section class="hero">
+        <p class="eyebrow">WINTER GRID CHALLENGE / 001</p>
+        <h1>One grid.<br><span>Four priorities.</span></h1>
+        <p class="intro">A neighbourhood is sharing one limited power supply. Can you keep everyone warm without breaking the grid?</p>
+
+        <div class="name-row">
+          <label for="player-name" class="field-label">YOUR NAME</label>
+          <input id="player-name" class="text-input" placeholder="e.g. Maya" maxlength="24" autocomplete="nickname">
+        </div>
+
+        <div class="actions">
+          <button id="create-room" class="primary">Create neighbourhood <span>↗</span></button>
+          <div class="join">
+            <input id="room-code" placeholder="ROOM CODE" maxlength="8" autocomplete="off">
+            <button id="join-room" type="button">Join</button>
+          </div>
+        </div>
+        <p id="landing-hint" class="message">Configure <code>API_BASE_URL</code> in <code>frontend/js/app.js</code> to connect to your API.</p>
+      </section>
+
+      <section class="grid-preview">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">LIVE INFRASTRUCTURE</p>
+            <h2>The shared grid</h2>
+          </div>
+          <span class="live-tag">● SIMULATION PREVIEW</span>
+        </div>
+        <div class="grid-card">
+          <div class="grid-stat"><small>GRID CAPACITY</small><strong>24 <em>units</em></strong></div>
+          <div class="grid-stat"><small>CONNECTED BUILDINGS</small><strong>04</strong></div>
+          <div class="grid-stat"><small>ROUNDS</small><strong>06</strong></div>
+          <div class="network">
+            <div class="node">⌂<small>HOME</small></div>
+            <div class="line"></div>
+            <div class="hub">⚡<small>GRID</small></div>
+            <div class="line"></div>
+            <div class="node">✚<small>HOSPITAL</small></div>
+            <div class="line"></div>
+            <div class="node">▦<small>SHELTER</small></div>
+            <div class="line"></div>
+            <div class="node">▤<small>BUSINESS</small></div>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- LOBBY VIEW -->
+    <section id="view-lobby" class="panel-view" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">NEIGHBOURHOOD LOBBY</p>
+          <h2>Waiting for players</h2>
+        </div>
+        <div class="room-badge">
+          <small>ROOM CODE</small>
+          <strong id="lobby-room-code">------</strong>
+          <button id="copy-code" class="ghost-btn small-btn" type="button">Copy</button>
+        </div>
+      </div>
+
+      <div id="lobby-objective-card" class="objective-card" hidden>
+        <p class="eyebrow">YOUR ASSIGNED BUILDING &amp; PRIVATE OBJECTIVE</p>
+        <h3 id="lobby-building-name">—</h3>
+        <p id="lobby-private-objective">—</p>
+      </div>
+
+      <div class="lobby-meta">
+        <span id="lobby-player-count">0 / 4 players joined</span>
+        <span class="muted-note">Share the room code so 4 players can join before starting.</span>
+      </div>
+
+      <div id="lobby-players" class="player-grid"></div>
+
+      <div class="lobby-actions">
+        <button id="toggle-ready" class="primary" type="button">Mark Ready</button>
+        <button id="start-game" class="secondary-btn" type="button" disabled>Start Game</button>
+      </div>
+    </section>
+
+    <!-- ACTIVE GAME VIEW -->
+    <section id="view-game" class="panel-view" hidden>
+      <div class="stats-strip">
+        <div class="grid-stat">
+          <small>ROUND</small>
+          <strong id="game-round">1 <em>/ 6</em></strong>
+        </div>
+        <div class="grid-stat">
+          <small>OUTSIDE TEMP</small>
+          <strong id="game-temp">4°C</strong>
+          <span id="game-cold-delta" class="sub-tag">Mild (+0 heat)</span>
+        </div>
+        <div class="grid-stat">
+          <small>GRID CAPACITY</small>
+          <strong id="game-capacity">24 <em>units</em></strong>
+          <span id="game-base-capacity" class="sub-tag">Base 24</span>
+        </div>
+        <div class="grid-stat">
+          <small>SUBMITTED</small>
+          <strong id="game-submitted">0 <em>/ 4</em></strong>
+        </div>
+      </div>
+
+      <div id="event-banner" class="event-card">
+        <p class="eyebrow">CURRENT EVENT</p>
+        <h2 id="event-name">—</h2>
+        <p id="event-description">—</p>
+        <p id="event-effects" class="event-effects"></p>
+      </div>
+
+      <div class="game-layout">
+        <!-- Own building & allocation form -->
+        <div class="card">
+          <p class="eyebrow">YOUR BUILDING</p>
+          <h3 id="own-building-name">—</h3>
+
+          <div class="objective-box">
+            <small>PRIVATE OBJECTIVE (ONLY YOU CAN SEE THIS)</small>
+            <p id="own-private-objective">—</p>
+            <div class="objective-progress">
+              <span id="own-objective-rounds">Met: 0 rounds</span>
+              <span id="own-objective-bonus">Bonus: +0.0 pts</span>
+            </div>
+          </div>
+
+          <div class="needs-row">
+            <div class="need-chip"><small>Essential Need</small><strong id="need-essential">—</strong></div>
+            <div class="need-chip"><small>Effective Heating Need</small><strong id="need-heating">—</strong></div>
+            <div class="need-chip"><small>Building Limit</small><strong id="need-max">—</strong></div>
+          </div>
+
+          <form id="allocation-form" class="allocation-form">
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="input-essential">Essential services</label>
+                <span id="label-essential" class="mono">0</span>
+              </div>
+              <input id="input-essential" type="range" min="0" max="8" step="1" value="0">
+              <small id="limit-essential" class="limit-hint">Max 0</small>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="input-heating">Heating</label>
+                <span id="label-heating" class="mono">0</span>
+              </div>
+              <input id="input-heating" type="range" min="0" max="8" step="1" value="0">
+              <small id="limit-heating" class="limit-hint">Max 0</small>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="input-optional">Optional / productivity</label>
+                <span id="label-optional" class="mono">0</span>
+              </div>
+              <input id="input-optional" type="range" min="0" max="9" step="1" value="0">
+              <small class="limit-hint">Uses remaining building capacity</small>
+            </div>
+
+            <div class="total-bar">
+              <span>Total allocation</span>
+              <strong id="allocation-total" class="mono">0 / 0</strong>
+            </div>
+            <p id="allocation-error" class="inline-error" hidden></p>
+
+            <button id="submit-decision" class="primary full-width" type="submit">Submit round allocation</button>
+          </form>
+
+          <div id="submitted-box" class="submitted-box" hidden>
+            <strong>✓ Allocation submitted</strong>
+            <p id="submitted-summary">—</p>
+            <small>Waiting for the other players to finish this round.</small>
+          </div>
+        </div>
+
+        <!-- Other players' public status -->
+        <div class="card">
+          <p class="eyebrow">NEIGHBOURHOOD STATUS</p>
+          <h3>All 4 Buildings</h3>
+          <div id="game-players" class="player-list"></div>
+          <p class="muted-note">Other players' pending allocations and private objectives stay hidden until the round resolves.</p>
+        </div>
+      </div>
+
+      <!-- Latest round results -->
+      <div id="round-result-card" class="card result-card" hidden>
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">LATEST ROUND SUMMARY</p>
+            <h3 id="result-heading">Round 1 Results</h3>
+          </div>
+          <span id="result-overload-pill" class="live-tag">—</span>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="grid-stat"><small>STABILITY</small><strong id="res-stability">—</strong></div>
+          <div class="grid-stat"><small>AVG COMFORT</small><strong id="res-comfort">—</strong></div>
+          <div class="grid-stat"><small>CRITICAL NEEDS</small><strong id="res-critical">—</strong></div>
+          <div class="grid-stat"><small>FAIRNESS</small><strong id="res-fairness">—</strong></div>
+          <div class="grid-stat highlight"><small>NEIGHBOURHOOD</small><strong id="res-overall">—</strong></div>
+        </div>
+
+        <p id="result-demand-line" class="message"></p>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Building</th>
+                <th>Ess / Heat / Opt</th>
+                <th>Need</th>
+                <th>Comfort</th>
+                <th>Critical</th>
+                <th>Efficiency</th>
+                <th>Your Objective</th>
+              </tr>
+            </thead>
+            <tbody id="result-buildings-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL RESULTS VIEW -->
+    <section id="view-results" class="panel-view" hidden>
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">SIMULATION COMPLETE</p>
+          <h2>Final neighbourhood results</h2>
+        </div>
+        <button id="play-again" class="primary" type="button">Return to home</button>
+      </div>
+
+      <div id="final-averages" class="metrics-grid"></div>
+
+      <div class="card">
+        <p class="eyebrow">FINAL STANDINGS</p>
+        <h3>Player Leaderboard</h3>
+        <div id="final-standings" class="standings-list"></div>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">ROUND-BY-ROUND LOG</p>
+        <h3>Six-Round History</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Rd</th>
+                <th>Event</th>
+                <th>Temp</th>
+                <th>Demand / Cap</th>
+                <th>Stability</th>
+                <th>Comfort</th>
+                <th>Critical</th>
+                <th>Fairness</th>
+                <th>Score</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>BUILT FOR A MORE RESILIENT WINTER · CIRCUIT BREAKER</footer>
+  </main>
+  <script src="js/app.js"></script>
+</body>
+</html>

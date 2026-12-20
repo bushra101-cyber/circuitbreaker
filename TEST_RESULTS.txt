@@ -1,0 +1,33 @@
+[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[31mF[0m[32m.[0m[31m                                                               [100%][0m
+=================================== FAILURES ===================================
+[31m[1m_________________________ test_overload_is_calculated __________________________[0m
+
+    [0m[94mdef[39;49;00m[90m [39;49;00m[92mtest_overload_is_calculated[39;49;00m():[90m[39;49;00m
+        game, ids = ready_game()[90m[39;49;00m
+        [94mfrom[39;49;00m[90m [39;49;00m[04m[96mengine[39;49;00m[04m[96m.[39;49;00m[04m[96mgame_engine[39;49;00m[90m [39;49;00m[94mimport[39;49;00m BUILDINGS[90m[39;49;00m
+        [94mfor[39;49;00m pid [95min[39;49;00m ids:[90m[39;49;00m
+            role = game[[33m"[39;49;00m[33mplayers[39;49;00m[33m"[39;49;00m][pid][[33m"[39;49;00m[33mbuilding_type[39;49;00m[33m"[39;49;00m][90m[39;49;00m
+            spec = BUILDINGS[role][90m[39;49;00m
+            [90m# Use each building's maximum legal allocation to force a grid overload.[39;49;00m[90m[39;49;00m
+            essential = [96mmin[39;49;00m([94m3[39;49;00m, spec[[33m"[39;49;00m[33messential[39;49;00m[33m"[39;49;00m] + [94m3[39;49;00m)[90m[39;49;00m
+            heating = [96mmin[39;49;00m([94m5[39;49;00m, spec[[33m"[39;49;00m[33mheating_need[39;49;00m[33m"[39;49;00m] + [94m3[39;49;00m, spec[[33m"[39;49;00m[33mmax_allocation[39;49;00m[33m"[39;49;00m] - essential)[90m[39;49;00m
+            optional = spec[[33m"[39;49;00m[33mmax_allocation[39;49;00m[33m"[39;49;00m] - essential - heating[90m[39;49;00m
+            submit_decision(game, pid, {[33m"[39;49;00m[33mheating[39;49;00m[33m"[39;49;00m: heating, [33m"[39;49;00m[33messential[39;49;00m[33m"[39;49;00m: essential, [33m"[39;49;00m[33moptional[39;49;00m[33m"[39;49;00m: optional})[90m[39;49;00m
+        result = resolve_round(game)[90m[39;49;00m
+>       [94massert[39;49;00m result[[33m"[39;49;00m[33mtotal_demand[39;49;00m[33m"[39;49;00m] == [94m36[39;49;00m[90m[39;49;00m
+[1m[31mE       assert 33 == 36[0m
+
+[1m[31mtests/test_game_engine.py[0m:97: AssertionError
+[36m[1m=========================== short test summary info ============================[0m
+[31mFAILED[0m tests/test_game_engine.py::[1mtest_overload_is_calculated[0m - assert 33 == 36
+[31m[31m[1m1 failed[0m, [32m9 passed[0m[31m in 0.09s[0m[0m
+Spreadsheet runtime warmup failed during python startup
+Traceback (most recent call last):
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/patches/warm_spreadsheet_runtime_on_startup.py", line 26, in warm_spreadsheet_runtime_on_startup
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 785, in warm_spreadsheet_runtime
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 718, in _warm_feature_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/spreadsheet_warmup.py", line 509, in _warm_drawing_and_image_flows
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/generated/interface/models.py", line 32861, in bring_to_front
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/remote.py", line 764, in __call__
+  File "/tmp/tmp.QlpUkOUI9D/artifact_tool_v2-2.8.66/artifact_tool/rpc/client.py", line 175, in call
+artifact_tool.rpc.client.RemoteError: Element ordering requires an owning element collection.
