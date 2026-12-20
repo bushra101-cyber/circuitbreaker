@@ -32,6 +32,7 @@ from engine.game_engine import (
 )
 from storage import (
     DynamoDBRoomRepository,
+    PostgresRoomRepository,
     RoomConflictError,
     RoomNotFoundError,
     UnauthorizedError,
@@ -44,7 +45,7 @@ from storage import (
 )
 
 MAX_ROOM_CODE_ATTEMPTS = 5
-_REPO: Optional[DynamoDBRoomRepository] = None
+_REPO: Any = None
 
 _ROOM_PATTERN = re.compile(r"(?:^|/)rooms/([^/]+)/?$")
 _ROOM_ACTION_PATTERN = re.compile(r"(?:^|/)rooms/([^/]+)/(join|ready|start|decision)/?$")
@@ -63,15 +64,23 @@ def response(status_code: int, body: dict) -> dict:
     }
 
 
-def _get_default_repo() -> DynamoDBRoomRepository:
+def _get_default_repo() -> Any:
     global _REPO
-    if _REPO is None:
-        table_name = os.environ.get("TABLE_NAME")
-        if not table_name:
-            raise RuntimeError("TABLE_NAME environment variable is not configured.")
-        _REPO = DynamoDBRoomRepository(table_name=table_name)
-    return _REPO
 
+    if _REPO is None:
+        database_url = os.environ.get("DATABASE_URL")
+
+        if database_url:
+            _REPO = PostgresRoomRepository(database_url=database_url)
+        else:
+            table_name = os.environ.get("TABLE_NAME")
+            if not table_name:
+                raise RuntimeError(
+                    "Configure DATABASE_URL or TABLE_NAME."
+                )
+            _REPO = DynamoDBRoomRepository(table_name=table_name)
+
+    return _REPO
 
 def _get_header(event: dict, name: str) -> Optional[str]:
     headers = event.get("headers") or {}

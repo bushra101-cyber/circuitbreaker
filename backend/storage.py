@@ -297,3 +297,149 @@ class InMemoryRoomRepository:
         )
         self._items[key] = item
         return _unpack_record(item)
+
+class PostgresRoomRepository:
+    """PostgreSQL-backed room storage for hosted deployments."""
+
+    def __init__(self, database_url: Optional[str] = None, clock=time.time):
+        import os
+
+        self.database_url = database_url or os.environ.get("DATABASE_URL")
+        if not self.database_url:
+            raise RuntimeError("DATABASE_URL environment variable is not configured.")
+        self.clock = clock
+
+    def _connect(self):
+        import psycopg
+        return psycopg.connect(self.database_url)
+
+    def _ensure_table(self, conn):
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS circuit_breaker_rooms (
+                    room_code VARCHAR(6) PRIMARY KEY,
+                    game JSONB NOT NULL,
+                    auth_tokens JSONB NOT NULL,
+                    version BIGINT NOT NULL DEFAULT 1,
+                    expires_at BIGINT NOT NULL
+                )
+            """)
+
+    def create_room(
+        self, room_code, game, auth_tokens,
+        ttl_seconds=DEFAULT_TTL_SECONDS
+    ):
+        from psycopg.types.json import Jsonb
+
+        room_code = normalize_room_code(room_code)
+        expires_at = int(self.clock()) + ttl_seconds
+
+        with self._connect() as conn:
+            self._ensure_table(conn)
+            with conn.cursor() as cur:
+                cur.execute("""
+                    INSERT INTO circuit_breaker_rooms
+                        (room_code, game, auth_tokens, version, expires_at)
+                    VALUES (%s, %s, %s, 1, %s)
+                    ON CONFLICT (room_code) DO NOTHING
+                    RETURNING room_code, game, auth_tokens, version, expires_at
+                """, (room_code, Jsonb(game), Jsonb(auth_tokens), expires_at))
+                row = cur.fetchone()
+
+        if row is None:
+            raise RoomConflictError("Room code already exists.")
+
+        return {
+            "room_code": row[0],
+            "game": row[1],
+            "auth_tokens": row[2],
+            "version": row[3],
+            "expires_at": row[4],
+        }
+
+    def get_room(self, room_code):
+        room_code = normalize_room_code(room_code)
+
+        with self._connect() as conn:
+            self._ensure_table(conn)
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT room_code, game, auth_tokens, version, expires_at
+                    FROM circuit_breaker_rooms
+                    WHERE room_code = %s
+                """, (room_code,))
+                row = cur.fetchone()
+
+                if row is None:
+                    raise RoomNotFoundError("Room not found.")
+
+                if row[4] <= int(self.clock()):
+                    cur.execute("""
+                        DELETE FROM circuit_breaker_rooms
+                        WHERE room_code = %s
+                    """, (room_code,))
+                    raise RoomNotFoundError("Room has expired.")
+
+        return {
+            "room_code": row[0],
+            "game": row[1],
+            "auth_tokens": row[2],
+            "version": row[3],
+            "expires_at": row[4],
+        }
+
+    def save_room(
+        self, room_code, game, auth_tokens,
+        expected_version,
+        ttl_seconds=DEFAULT_TTL_SECONDS
+    ):
+        from psycopg.types.json import Jsonb
+
+        room_code = normalize_room_code(room_code)
+        expires_at = int(self.clock()) + ttl_seconds
+
+        with self._connect() as conn:
+            self._ensure_table(conn)
+            with conn.cursor() as cur:
+                cur.execute("""
+                    UPDATE circuit_breaker_rooms
+                    SET game = %s,
+                        auth_tokens = %s,
+                        version = version + 1,
+                        expires_at = %s
+                    WHERE room_code = %s
+                      AND version = %s
+                      AND expires_at > %s
+                    RETURNING room_code, game, auth_tokens, version, expires_at
+                """, (
+                    Jsonb(game),
+                    Jsonb(auth_tokens),
+                    expires_at,
+                    room_code,
+                    expected_version,
+                    int(self.clock()),
+                ))
+                row = cur.fetchone()
+
+                if row is None:
+                    cur.execute("""
+                        SELECT expires_at
+                        FROM circuit_breaker_rooms
+                        WHERE room_code = %s
+                    """, (room_code,))
+                    existing = cur.fetchone()
+
+                    if existing is None or existing[0] <= int(self.clock()):
+                        raise RoomNotFoundError("Room not found or expired.")
+
+                    raise RoomConflictError(
+                        "Room was updated by another player. Please refresh and retry."
+                    )
+
+        return {
+            "room_code": row[0],
+            "game": row[1],
+            "auth_tokens": row[2],
+            "version": row[3],
+            "expires_at": row[4],
+        }
